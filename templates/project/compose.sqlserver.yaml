@@ -1,0 +1,21 @@
+# Local SQL Server for development.
+# 1. Copy .env.example to .env and set a strong password.
+# 2. docker compose -f compose.sqlserver.yaml up -d
+# Connect: Server=localhost,1433;User Id=sa;Password=<from .env>;TrustServerCertificate=True
+# Apple Silicon: in Docker Desktop settings, turn on "Use Rosetta for x86/amd64 emulation".
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+volumes:
+  sqldata:

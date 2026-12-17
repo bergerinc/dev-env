@@ -1,0 +1,9 @@
+anthropic.claude-code
+ms-dotnettools.csdevkit
+ms-mssql.mssql
+ms-azuretools.vscode-containers
+ms-vscode-remote.remote-containers
+dbaeumer.vscode-eslint
+esbenp.prettier-vscode
+angular.ng-template
+editorconfig.editorconfig

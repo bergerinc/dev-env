@@ -1,0 +1,13 @@
+# Global runtime versions, shared by every machine (Mac, PC, VM, AVD).
+# A project can override any of these with its own mise.toml.
+# Change a version here -> commit -> push -> `devenv-update` on each machine.
+
+[tools]
+node = "26"                 # Node.js LTS (backend services, React/Angular/Lit tooling)
+java = "temurin-21"         # needed by the Firebase Emulator Suite
+python = "3.14"
+uv = "latest"               # Python package/venv manager
+
+# Global npm CLIs, installed per Node version by mise
+"npm:firebase-tools" = "latest"
+"npm:@angular/cli" = "latest"

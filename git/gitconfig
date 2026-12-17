@@ -1,0 +1,20 @@
+# Shared Git settings, included from ~/.gitconfig by the bootstrap scripts.
+# Your name and email stay in ~/.gitconfig itself (not in this repo).
+
+[init]
+	defaultBranch = main
+[core]
+	autocrlf = input        # commit LF everywhere; Windows won't create CRLF diffs
+	editor = code --wait
+[pull]
+	ff = only
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[diff]
+	colorMoved = default
+[alias]
+	st = status -sb
+	lg = log --oneline --graph --decorate -20
+	undo = reset --soft HEAD~1
