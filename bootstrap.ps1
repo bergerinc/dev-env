@@ -240,7 +240,9 @@ $docs = [Environment]::GetFolderPath('MyDocuments')
 $psBlock = @"
 # >>> dev-env >>>
 `$env:DEVENV_DIR = '$DevEnvDir'
-. (Join-Path `$env:DEVENV_DIR 'shell\devenv.ps1')
+`$__devenv = Join-Path `$env:DEVENV_DIR 'shell\devenv.ps1'
+if (Test-Path `$__devenv) { . `$__devenv }
+else { Write-Host "dev-env not found at `$env:DEVENV_DIR. Run bootstrap.ps1 from wherever dev-env lives now." -ForegroundColor Yellow }
 # <<< dev-env <<<
 "@
 # C:\Users\me\source -> /c/Users/me/source  (Git Bash path style)
