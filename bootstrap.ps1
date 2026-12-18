@@ -50,6 +50,8 @@ function Mark($status, $name, $note) {
     $sc = $Symbols[$status]
     Write-Host ("    {0} {1,-20} {2}" -f $sc[0], $name, $note) -ForegroundColor $sc[1]
 }
+# Run a native tool without letting its stderr warnings become PowerShell errors
+function Quiet([scriptblock]$sb) { & { $ErrorActionPreference = 'SilentlyContinue'; & $sb 2>&1 | Out-Null } }
 function Have($c) { [bool](Get-Command $c -ErrorAction SilentlyContinue) }
 function Refresh-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
@@ -149,8 +151,27 @@ $os = (Get-CimInstance Win32_OperatingSystem).Caption
 Info "$os | admin: $IsAdmin | VM: $IsVM | nested virtualization: $CanVirt | PowerShell $($PSVersionTable.PSVersion)"
 if ($Check) { Info 'Check-only mode: nothing will be installed or changed.' }
 
-if (-not (Have 'winget')) {
-    Mark 'fail' 'winget' 'not found. Install "App Installer" from the Microsoft Store, then re-run.'
+function Ensure-Winget {
+    if (Get-Command winget -ErrorAction SilentlyContinue) { return $true }
+    Write-Host '==> winget not found; installing it (Windows Sandbox, AVD and Server images often lack it)' -ForegroundColor Cyan
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Install-PackageProvider -Name NuGet -Force -Scope CurrentUser | Out-Null
+        Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Scope CurrentUser -AllowClobber | Out-Null
+        Import-Module Microsoft.WinGet.Client
+        Repair-WinGetPackageManager -Force -Latest | Out-Null
+    } catch {
+        Write-Host "    winget install failed: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    $apps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
+    if ($env:Path -notlike "*$apps*") { $env:Path = "$env:Path;$apps" }
+    return [bool](Get-Command winget -ErrorAction SilentlyContinue)
+}
+if ($Check -and -not (Have 'winget')) { Mark 'fail' 'winget' 'not installed' }
+elseif (Ensure-Winget) { Mark 'ok' 'winget' (Get-Ver 'winget') }
+else {
+    Mark 'fail' 'winget' 'could not install. Install "App Installer" from the Microsoft Store, then re-run.'
     exit 1
 }
 Refresh-Path
@@ -311,7 +332,9 @@ Step 'Claude Code'
 if (Have 'claude') { Mark 'ok' 'Claude Code' (Get-Ver 'claude') }
 elseif ($Check) { Mark 'fail' 'Claude Code' 'not installed' }
 else {
-    Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
+    # Separate process: the installer changes session settings that would otherwise halt this script
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"
+    $ErrorActionPreference = 'Continue'
     Add-UserPath (Join-Path $HOME '.local\bin'); Refresh-Path
     $env:Path = (Join-Path $HOME '.local\bin') + ";$env:Path"
     if (Have 'claude') { Mark 'ok' 'Claude Code' "installed $(Get-Ver 'claude')" } else { Mark 'fail' 'Claude Code' 'install failed' }
@@ -325,13 +348,14 @@ if (-not $Check) {
 # --- 8. VS Code extensions ----------------------------------------------------
 Step 'VS Code extensions'
 if (Have 'code') {
-    $haveExt = @(code --list-extensions 2>$null | ForEach-Object { $_.ToLower() })
+    $haveExt = @(& { $ErrorActionPreference = 'SilentlyContinue'; code --list-extensions 2>$null } |
+                 Where-Object { $_ -is [string] -and $_ -match '^[\w-]+\.[\w-]+$' } | ForEach-Object { $_.ToLower() })
     $want = Get-Content (Join-Path $DevEnvDir 'vscode\extensions.txt') |
             ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ -and -not $_.StartsWith('#') }
     $missing = @($want | Where-Object { $haveExt -notcontains $_ })
     if ($missing.Count -eq 0) { Mark 'ok' 'VS Code extensions' 'all installed' }
     elseif ($Check) { Mark 'warn' 'VS Code extensions' "$($missing.Count) missing" }
-    else { foreach ($e in $missing) { code --install-extension $e 2>$null | Out-Null }; Mark 'ok' 'VS Code extensions' "added $($missing.Count)" }
+    else { foreach ($e in $missing) { Quiet { code --install-extension $e } }; Mark 'ok' 'VS Code extensions' "added $($missing.Count)" }
 } else { Mark 'skip' 'VS Code extensions' 'VS Code not on PATH yet; re-run in a new terminal' }
 
 # --- 9. Optional: Visual Studio for legacy .NET Framework ---------------------

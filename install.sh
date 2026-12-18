@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # dev-env one-line installer for macOS (works on a brand-new machine):
-#   curl -fsSL https://raw.githubusercontent.com/<owner>/dev-env/main/install.sh | bash
+# Paste this (it asks for the GitHub user, nothing to edit):
+#   printf 'GitHub user: '; read u; DEVENV_REPO="$u/dev-env" bash -c "$(curl -fsSL https://raw.githubusercontent.com/$u/dev-env/main/install.sh)"
 #
-# Asks which GitHub repo to clone. Skip the question with DEVENV_REPO=owner/dev-env.
+# Asks for the GitHub user if DEVENV_REPO isn't set. A different repo name: answer user/repo.
 # Asks where to put it (default ~/source/repos/dev-env). Skip with DEVENV_DIR=~/somewhere/dev-env.
 set -euo pipefail
 
@@ -11,7 +12,7 @@ DEST="${DEVENV_DIR:-}"
 
 if [[ -z $REPO ]]; then
   if { : </dev/tty; } 2>/dev/null; then
-    read -r -p "GitHub account or repo to clone (e.g. jsmith or jsmith/dev-env): " REPO </dev/tty
+    read -r -p "GitHub user name (or user/repo): " REPO </dev/tty
   fi
   [[ -z $REPO ]] && { echo "No repo given. Re-run, or set DEVENV_REPO=owner/dev-env."; exit 1; }
 fi

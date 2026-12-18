@@ -17,33 +17,36 @@ The bootstrap is **safe to re-run**. Every run:
 
 ## Set up a machine
 
-### Fastest: one line (fresh or existing machine)
+### Fastest: paste one line (fresh or existing machine)
+
+Nothing to edit: it asks for the GitHub user name.
 
 **Mac** (Terminal):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<owner>/dev-env/main/install.sh | bash
+printf 'GitHub user: '; read u; DEVENV_REPO="$u/dev-env" bash -c "$(curl -fsSL https://raw.githubusercontent.com/$u/dev-env/main/install.sh)"
 ```
 
 **Windows** (PowerShell, not as admin):
 ```powershell
-irm https://raw.githubusercontent.com/<owner>/dev-env/main/install.ps1 | iex
+$u = Read-Host 'GitHub user'; $env:DEVENV_REPO = "$u/dev-env"; irm "https://raw.githubusercontent.com/$u/dev-env/main/install.ps1" | iex
 ```
 
-The one-liner installs git if needed, **asks where to put dev-env** (default `~/source/repos/dev-env`), clones it there, and runs the bootstrap. The bootstrap then asks where your code projects live (default: the folder dev-env is in).
+It installs git if needed, **asks where to put the files** (default `~/source/repos/dev-env`), clones the repo there, and runs the bootstrap. The bootstrap then asks where your code projects live (default: the folder this repo is in).
+
+The download needs the repo to be **public** (it contains no secrets by design). If your copy of the repo has a different name, run the `install` script directly and answer `user/repo` when asked.
 
 > **Keep code out of OneDrive / iCloud / Dropbox.** Sync engines fight with git, `node_modules` and build output (locked files, "conflicted copy" duplicates, corrupted repos). GitHub is your backup. The scripts warn if you pick a synced folder.
-It asks which GitHub account/repo to clone, so anyone can use it with their own copy. The one-line download needs the repo to be **public** (it contains no secrets by design).
 
 ### Manual: clone, then run
 
 ```bash
 # Mac
-git clone https://github.com/<owner>/dev-env ~/source/repos/dev-env
+printf 'GitHub user: '; read u; git clone "https://github.com/$u/dev-env" ~/source/repos/dev-env
 ~/source/repos/dev-env/bootstrap.sh
 ```
 ```powershell
 # Windows
-git clone https://github.com/<owner>/dev-env $HOME\source\repos\dev-env
+$u = Read-Host 'GitHub user'; git clone "https://github.com/$u/dev-env" $HOME\source\repos\dev-env
 powershell -ExecutionPolicy Bypass -File $HOME\source\repos\dev-env\bootstrap.ps1
 ```
 
@@ -108,6 +111,23 @@ Other common commands:
 
 ---
 
+## Testing from scratch
+
+### Windows: Windows Sandbox (free, disposable, repeatable)
+1. One-time, in an **admin** PowerShell, then restart:
+   ```powershell
+   Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All
+   ```
+2. Double-click `tests/windows-sandbox.wsb`. A clean Windows desktop opens.
+3. In the sandbox, open **Windows PowerShell** and paste the Windows one-liner from the top of this file.
+4. Expected: winget gets installed first (the sandbox has none), Docker is ⊘ skipped (no nested virtualization), and everything else is ✓.
+5. Close the sandbox and it's all gone. Repeat any time.
+
+### Mac
+Use a macOS VM (UTM or Tart, both free on Apple Silicon) or a fresh **new user account** on the Mac. A new account gets a clean home folder, but apps already in /Applications are shared, so a VM is the purer test.
+
+---
+
 ## Changing the environment
 
 Edit → commit → push → `devenv-update` on your other machines.
@@ -135,6 +155,7 @@ claude/CLAUDE.md             global Claude Code instructions
 vscode/extensions.txt        VS Code extensions
 starship/starship.toml       prompt
 templates/project/           starter files for new projects
+tests/windows-sandbox.wsb    disposable Windows for from-scratch testing
 ```
 
 ## Not in this repo (on purpose)

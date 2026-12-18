@@ -1,0 +1,11 @@
+<!--
+  Double-click this file to open a brand-new, disposable Windows desktop
+  for a from-scratch dev-env test. Everything inside is erased when you close it.
+  Requires Windows 11/10 Pro or Enterprise with Windows Sandbox enabled.
+-->
+<Configuration>
+  <Networking>Enable</Networking>
+  <MemoryInMB>8192</MemoryInMB>
+  <vGPU>Enable</vGPU>
+  <ClipboardRedirection>Enable</ClipboardRedirection>
+</Configuration>
